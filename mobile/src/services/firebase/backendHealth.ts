@@ -1,16 +1,11 @@
-import { getApp } from "@react-native-firebase/app";
-import { getFunctions, httpsCallable } from "@react-native-firebase/functions";
-
-import { FUNCTIONS_REGION } from "@/lib/env";
+import { httpsCallable } from "firebase/functions";
 
 import type { BackendHealthService, PingResult } from "../types";
+import { getBackendFunctions } from "./bootstrap";
 
 export const firebaseBackendHealth: BackendHealthService = {
   async ping() {
-    const ping = httpsCallable<Record<string, never>, PingResult>(
-      getFunctions(getApp(), FUNCTIONS_REGION),
-      "ping",
-    );
+    const ping = httpsCallable<Record<string, never>, PingResult>(getBackendFunctions(), "ping", { timeout: 5000 });
     const result = await ping({});
     return result.data;
   },

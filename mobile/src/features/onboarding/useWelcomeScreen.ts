@@ -21,7 +21,9 @@ export function useWelcomeScreen(onFinished: () => void) {
     let tracking: PermissionStatus | null = null;
     try {
       const current = await permissions.check("tracking");
-      tracking = current === "undetermined" ? await permissions.request("tracking") : current;
+      if (current !== "unavailable") {
+        tracking = current === "undetermined" ? await permissions.request("tracking") : current;
+      }
     } catch {
       tracking = null;
     }

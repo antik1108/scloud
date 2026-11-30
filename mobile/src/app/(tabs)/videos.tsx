@@ -1,6 +1,5 @@
-import { PlaceholderScreen } from "@/features/placeholder/PlaceholderScreen";
-import { t } from "@/i18n";
+import { MediaScreen } from "@/features/media/MediaScreen";
 
 export default function VideosTab() {
-  return <PlaceholderScreen title={t("tabs.videos")} phase="Phase 7" />;
+  return <MediaScreen kind="video" />;
 }

@@ -17,11 +17,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      - run: npx expo export --platform all --max-workers 2
 
   functions:
     name: Functions (lint, test, build)
@@ -43,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: firebase/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: firebase/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
@@ -58,7 +59,7 @@ jobs:
   #   steps:
   #     - uses: actions/checkout@v4
   #     - uses: actions/setup-node@v4
-  #       with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+  #       with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
   #     - uses: expo/expo-github-action@v8
   #       with: { eas-version: latest, token: "${{ secrets.EXPO_TOKEN }}" }
   #     - run: npm ci

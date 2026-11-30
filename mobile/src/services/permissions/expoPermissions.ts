@@ -1,45 +1,38 @@
-import { Camera } from "expo-camera";
-import * as MediaLibrary from "expo-media-library";
+import { isRunningInExpoGo } from "expo";
+import { getCameraPermissionsAsync, requestCameraPermissionsAsync } from "expo-image-picker";
 import { getTrackingPermissionsAsync, requestTrackingPermissionsAsync } from "expo-tracking-transparency";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 
 import { mapExpoPermission } from "./mapExpoPermission";
-import type { NotificationPermissionAdapter, PermissionKind, PermissionsService } from "./types";
+import type { PermissionKind, PermissionsService, PermissionStatus } from "./types";
 
-const LIBRARY_TYPES: MediaLibrary.GranularPermission[] = ["photo", "video"];
+export function createExpoPermissionsService(): PermissionsService {
+  const inExpoGo = isRunningInExpoGo();
 
-/** Permissions backed by Expo modules; notifications are delegated to Firebase Messaging. */
-export function createExpoPermissionsService(notifications: NotificationPermissionAdapter): PermissionsService {
-  const check = async (kind: PermissionKind) => {
+  async function update(kind: PermissionKind, request: boolean): Promise<PermissionStatus> {
     switch (kind) {
-      case "photos":
-        return mapExpoPermission(await MediaLibrary.getPermissionsAsync(false, LIBRARY_TYPES));
       case "camera":
-        return mapExpoPermission(await Camera.getCameraPermissionsAsync());
+        return mapExpoPermission(
+          await (request ? requestCameraPermissionsAsync() : getCameraPermissionsAsync()),
+        );
       case "tracking":
-        return mapExpoPermission(await getTrackingPermissionsAsync());
-      case "notifications":
-        return notifications.check();
+        if (inExpoGo || Platform.OS !== "ios") return "unavailable";
+        return mapExpoPermission(
+          await (request ? requestTrackingPermissionsAsync() : getTrackingPermissionsAsync()),
+        );
+      case "notifications": {
+        if (inExpoGo) return "unavailable";
+        const notifications = await import("expo-notifications");
+        return mapExpoPermission(
+          await (request ? notifications.requestPermissionsAsync() : notifications.getPermissionsAsync()),
+        );
+      }
     }
-  };
-
-  const request = async (kind: PermissionKind) => {
-    switch (kind) {
-      case "photos":
-        return mapExpoPermission(await MediaLibrary.requestPermissionsAsync(false, LIBRARY_TYPES));
-      case "camera":
-        return mapExpoPermission(await Camera.requestCameraPermissionsAsync());
-      case "tracking":
-        return mapExpoPermission(await requestTrackingPermissionsAsync());
-      case "notifications":
-        return notifications.request();
-    }
-  };
+  }
 
   return {
-    check,
-    request,
+    check: (kind) => update(kind, false),
+    request: (kind) => update(kind, true),
     openSettings: () => Linking.openSettings(),
-    manageLimitedPhotos: () => MediaLibrary.presentPermissionsPicker(["photo"]),
   };
 }

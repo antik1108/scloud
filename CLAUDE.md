@@ -11,7 +11,7 @@ Guidance for Claude Code when working in this repository.
 Work only on the current phase unless the user says otherwise. Don't scaffold future-phase features "while you're there".
 
 ## Stack (summary — details in SPEC.md §2)
-- App: Expo SDK 58, React Native, TypeScript strict, expo-router, React Native Firebase, Zustand, TanStack Query, Reanimated, Gesture Handler, React Native Skia, expo-sqlite, MMKV, react-native-iap.
+- App: Expo SDK 58 (Expo Go), React Native, TypeScript strict, expo-router, Firebase JavaScript SDK, Zustand, TanStack Query, Gesture Handler, Expo SQLite, ImagePicker, Image and Video.
 - Expo-specific agent guidance (always use `npx expo install`, check versioned Expo docs) is in `mobile/AGENTS.md`.
 - Native code only via **Expo native modules** in `mobile/modules/*` and **config plugins** — never hand-edit generated `ios/` / `android/` folders (they are gitignored; `npx expo prebuild` recreates them).
 - Backend: Firebase Auth, Firestore, Storage, Cloud Functions 2nd gen (TypeScript, Node 22), Remote Config, FCM, App Check, Crashlytics, Analytics.
@@ -26,7 +26,6 @@ mobile/                 Expo app (see SPEC.md §6)
   src/services/         service interfaces + firebase/, purchases/, media/ implementations
   src/lib/              env, errors, logger
   modules/              Expo native modules (lumio-vision, lumio-video)
-  firebase-config/      dev|prod GoogleService-Info.plist / google-services.json
 firebase/
   firebase.json  .firebaserc  firestore.rules  firestore.indexes.json  storage.rules
   functions/src/        auth/ iap/ generation/ account/ usage/ lib/
@@ -37,13 +36,15 @@ SPEC.md  CLAUDE.md
 ```
 
 ## Commands
+
+Use Node 24 LTS for the mobile app and Firebase rules tests. Use Node 22 to match the Cloud Functions deployment runtime.
 ```bash
 # App (from mobile/)
 npm run typecheck && npm run lint && npm test     # tsc, eslint, jest
-npx expo run:ios                                   # local dev build (needs Xcode)
-npx expo run:android                               # local dev build (needs Android SDK)
-npx expo start --dev-client                        # Metro for an installed dev build
-eas build --profile development --platform ios     # cloud dev build (no local Xcode needed)
+npm start                                         # Metro and Expo Go QR code
+npm run ios                                        # open Expo Go in the iOS simulator
+npm run android                                    # open Expo Go in the Android emulator
+npx expo export --platform all                      # bundle iOS and Android
 
 # Backend (from firebase/)
 npm run emulators                                  # auth 9099, firestore 8085, storage 9199, functions 5001, UI 4000
@@ -67,7 +68,8 @@ Firestore emulator uses port **8085** (8080 is taken on the dev machine). Update
 ## App conventions
 - TypeScript strict, no `any`, no non-null `!` outside tests. Function components + hooks only.
 - Route files in `src/app/` stay thin: they render a feature screen from `src/features`. Screen logic lives in a `useXxxScreen` hook that is unit-tested.
-- Only `src/services/firebase/*` may import `@react-native-firebase/*`. Features use service interfaces from `useServices()`; tests and the gallery inject fakes.
+- Only `src/services/firebase/*` may import the Firebase JavaScript SDK. Features use service interfaces from `useServices()`; tests and the gallery inject fakes.
+- Keep a single `@firebase/app` version in the mobile lockfile. Run the Functions registration test when updating the Firebase SDK.
 - Server data via TanStack Query or Firestore-listener hooks; UI/session state in Zustand. No prop-drilling of services.
 - Styling: `StyleSheet.create` + tokens from `src/design-system`. No inline hex colours or magic font sizes in features.
 - Animations with Reanimated (UI thread); gestures with Gesture Handler; heavy image work in Skia or native modules — never pixel loops in JS.

@@ -7,20 +7,19 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider, colors } from "@/design-system";
+import { AccountProvider } from "@/features/account/AccountProvider";
 import { SplashOverlay } from "@/features/onboarding/SplashOverlay";
 import { useAppBootstrap } from "@/features/onboarding/useAppBootstrap";
 import { runtimeEnv } from "@/lib/env";
 import { ServicesProvider, useServices } from "@/services/ServicesProvider";
-import { createLiveServices, initFirebase } from "@/services/firebase";
+import { createLiveServices } from "@/services/firebase";
 import { AppStoreProvider, createAppStore, useAppStore } from "@/stores/appStore";
 
-// Module scope: runs once, before any screen renders or touches Firebase.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
-initFirebase(runtimeEnv);
 const services = createLiveServices();
-const appStore = createAppStore(services.storage);
 
 export default function RootLayout() {
+  const [appStore] = useState(() => createAppStore(services.storage));
   const [queryClient] = useState(() => new QueryClient());
 
   return (
@@ -31,7 +30,9 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               <ToastProvider>
                 <StatusBar style="light" />
-                <RootNavigator />
+                <AccountProvider>
+                  <RootNavigator />
+                </AccountProvider>
               </ToastProvider>
             </QueryClientProvider>
           </AppStoreProvider>
@@ -63,6 +64,8 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={hasOnboarded}>
           <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={hasOnboarded && runtimeEnv.appEnv === "dev"}>
           <Stack.Screen name="dev-tools" options={{ headerShown: true, title: "Developer tools" }} />
           <Stack.Screen name="design-system" options={{ headerShown: true, title: "Design system" }} />
         </Stack.Protected>

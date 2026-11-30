@@ -15,15 +15,41 @@ export interface BackendHealthService {
   ping(): Promise<PingResult>;
 }
 
+export type AccountSession = { uid: string; email: string | null; isAnonymous: boolean };
+
+export type SignInProvider = "apple" | "google";
+
+export interface AccountService {
+  providers: readonly SignInProvider[];
+  signIn(provider: SignInProvider, linkGuest: boolean): Promise<AccountSession>;
+  emailEnabled: boolean;
+  requestEmailCode(email: string): Promise<void>;
+  signInWithEmailCode(email: string, code: string, linkGuest: boolean): Promise<AccountSession>;
+  openSession(): Promise<AccountSession>;
+  signOut(): Promise<AccountSession>;
+}
+
 export interface RemoteConfigService {
   /**
-   * Applies defaults, tries to fetch+activate within `timeoutMs`, and returns raw values.
-   * Never rejects: offline returns cached or default values.
+   * Reads public configuration within `timeoutMs`. Offline, returns cached overrides or an empty object.
    */
   load(options: { timeoutMs: number }): Promise<RawRemoteConfig>;
 }
 
+export type CloudMediaKind = "photo" | "video";
+export type CloudMediaItem = { id: string; name: string; createdAt: string };
+export type CloudMediaPage = { items: CloudMediaItem[]; nextPageToken?: string };
+
+export interface CloudMediaService {
+  backup(kind: CloudMediaKind, uri: string): Promise<void>;
+  list(kind: CloudMediaKind, pageToken?: string): Promise<CloudMediaPage>;
+  download(kind: CloudMediaKind, item: CloudMediaItem): Promise<string>;
+  remove(kind: CloudMediaKind, item: CloudMediaItem): Promise<void>;
+}
+
 export type Services = {
+  cloudMedia: CloudMediaService;
+  account: AccountService;
   backendHealth: BackendHealthService;
   remoteConfig: RemoteConfigService;
   permissions: PermissionsService;

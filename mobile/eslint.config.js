@@ -10,9 +10,10 @@ module.exports = defineConfig([
       "no-restricted-imports": [
         "error",
         {
+          paths: [{ name: "firebase", message: "Import Firebase only inside src/services/firebase." }],
           patterns: [
             {
-              group: ["@react-native-firebase/*"],
+              group: ["/firebase/*", "/@firebase/*"],
               message: "Import Firebase only inside src/services/firebase (see CLAUDE.md).",
             },
           ],

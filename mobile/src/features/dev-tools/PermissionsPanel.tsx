@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { PillButton, colors, spacing, typography } from "@/design-system";
+import { t } from "@/i18n";
 import type { PermissionKind } from "@/services/permissions/types";
 import { usePermission } from "@/services/permissions/usePermission";
 
-const KINDS: readonly PermissionKind[] = ["photos", "camera", "notifications", "tracking"];
+const KINDS: readonly PermissionKind[] = ["camera", "notifications", "tracking"];
 
 /** Dev-only: see and exercise every permission state. */
 export function PermissionsPanel() {
@@ -18,19 +19,22 @@ export function PermissionsPanel() {
 }
 
 function PermissionRow({ kind }: { kind: PermissionKind }) {
-  const { status, request, openSettings } = usePermission(kind);
+  const { status, busy, failed, request, openSettings } = usePermission(kind);
   const blocked = status === "blocked";
   return (
     <View style={styles.row} testID={`perm-${kind}`}>
       <View style={styles.text}>
         <Text style={styles.kind}>{kind}</Text>
         <Text style={styles.status}>{status ?? "…"}</Text>
+        {failed ? <Text style={styles.status}>{t("permissions.error")}</Text> : null}
       </View>
       <PillButton
         title={blocked ? "Settings" : "Request"}
         variant="secondary"
         compact
-        onPress={() => void (blocked ? openSettings() : request())}
+        loading={busy}
+        disabled={status === null || status === "unavailable"}
+        onPress={blocked ? openSettings : request}
       />
     </View>
   );

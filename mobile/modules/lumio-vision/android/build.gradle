@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.lumiovision'
+version = '0.1.0'
+
+android {
+  namespace 'expo.modules.lumiovision'
+}
+
+dependencies {
+  implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
+}

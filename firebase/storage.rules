@@ -1,9 +1,22 @@
 rules_version = '2';
 
-// Default deny. Each phase adds explicit allow rules (with tests in rules-tests/).
-// See SPEC.md §5.2 for the storage layout.
 service firebase.storage {
   match /b/{bucket}/o {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/library/{kind}/{filename} {
+      allow read, delete: if owns(uid) && kind in ['photo', 'video'];
+      allow create: if owns(uid) && resource == null && request.resource.size > 0
+        && ((kind == 'photo'
+              && request.resource.size <= 20 * 1024 * 1024
+              && request.resource.contentType == 'image/jpeg')
+            || (kind == 'video'
+              && request.resource.size <= 200 * 1024 * 1024
+              && request.resource.contentType in ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v', 'video/3gpp']));
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

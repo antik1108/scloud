@@ -1,17 +1,18 @@
 import { createExpoPermissionsService } from "../permissions/expoPermissions";
-import { createMMKVStore } from "../storage/mmkv";
+import { createRemoteConfig } from "../remoteConfig";
+import { sqliteStore } from "../storage/sqlite";
 import type { Services } from "../types";
+import { firebaseAccount } from "./account";
+import { firebaseCloudMedia } from "./cloudMedia";
 import { firebaseBackendHealth } from "./backendHealth";
-import { firebaseNotificationPermission } from "./notificationPermission";
-import { firebaseRemoteConfig } from "./remoteConfig";
-
-export { initFirebase } from "./bootstrap";
 
 export function createLiveServices(): Services {
   return {
+    account: firebaseAccount,
+    cloudMedia: firebaseCloudMedia,
     backendHealth: firebaseBackendHealth,
-    remoteConfig: firebaseRemoteConfig,
-    permissions: createExpoPermissionsService(firebaseNotificationPermission),
-    storage: createMMKVStore(),
+    remoteConfig: createRemoteConfig(sqliteStore, process.env.EXPO_PUBLIC_APP_CONFIG_URL),
+    permissions: createExpoPermissionsService(),
+    storage: sqliteStore,
   };
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { useServices } from "../ServicesProvider";
@@ -11,26 +11,31 @@ import type { PermissionKind, PermissionStatus } from "./types";
 export function usePermission(kind: PermissionKind) {
   const { permissions } = useServices();
   const [status, setStatus] = useState<PermissionStatus | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await permissions.check(kind));
-    } catch {
-      setStatus("undetermined");
-    }
-  }, [kind, permissions]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const actionPending = useRef(false);
+  const checkVersion = useRef(0);
 
   useEffect(() => {
     let active = true;
-    const check = () => {
-      permissions.check(kind).then(
-        (next) => active && setStatus(next),
-        () => active && setStatus("undetermined"),
-      );
+    const check = async () => {
+      // A foreground event can fire before a native permission prompt resolves.
+      if (actionPending.current) return;
+      const version = ++checkVersion.current;
+      try {
+        const next = await permissions.check(kind);
+        if (!active || version !== checkVersion.current) return;
+        setStatus(next);
+        setFailed(false);
+      } catch {
+        if (!active || version !== checkVersion.current) return;
+        setStatus((current) => current ?? "undetermined");
+        setFailed(true);
+      }
     };
-    check();
+    void check();
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") check();
+      if (state === "active") void check();
     });
     return () => {
       active = false;
@@ -38,17 +43,28 @@ export function usePermission(kind: PermissionKind) {
     };
   }, [kind, permissions]);
 
-  const request = useCallback(async () => {
-    const next = await permissions.request(kind);
-    setStatus(next);
-    return next;
-  }, [kind, permissions]);
+  const runAction = useCallback(async (action: () => Promise<PermissionStatus | void>) => {
+    if (actionPending.current) return;
+    actionPending.current = true;
+    checkVersion.current++;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const next = await action();
+      if (next) setStatus(next);
+    } catch {
+      setFailed(true);
+    } finally {
+      actionPending.current = false;
+      setBusy(false);
+    }
+  }, []);
 
   return {
     status,
-    request,
-    refresh,
-    openSettings: permissions.openSettings,
-    manageLimitedPhotos: permissions.manageLimitedPhotos,
+    busy,
+    failed,
+    request: () => runAction(() => permissions.request(kind)),
+    openSettings: () => runAction(() => permissions.openSettings()),
   };
 }

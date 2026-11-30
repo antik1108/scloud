@@ -13,9 +13,9 @@ export const fakePingResult: PingResult = {
 export function createFakePermissions(
   statuses: Partial<Record<PermissionKind, PermissionStatus>> = {},
   onRequest: (kind: PermissionKind) => PermissionStatus = () => "granted",
-): PermissionsService & { calls: { request: PermissionKind[]; openSettings: number; manageLimitedPhotos: number } } {
+): PermissionsService & { calls: { request: PermissionKind[]; openSettings: number } } {
   const current = { ...statuses };
-  const calls = { request: [] as PermissionKind[], openSettings: 0, manageLimitedPhotos: 0 };
+  const calls = { request: [] as PermissionKind[], openSettings: 0 };
   return {
     calls,
     check: async (kind) => current[kind] ?? "undetermined",
@@ -25,13 +25,28 @@ export function createFakePermissions(
       return current[kind];
     },
     openSettings: async () => void calls.openSettings++,
-    manageLimitedPhotos: async () => void calls.manageLimitedPhotos++,
   };
 }
 
 /** In-memory services for tests and the design gallery. */
 export function createFakeServices(overrides: Partial<Services> = {}): Services {
+  const guest = { uid: "test-guest", email: null, isAnonymous: true };
   return {
+    account: {
+      providers: [],
+      emailEnabled: false,
+      openSession: async () => guest,
+      signOut: async () => guest,
+      signIn: async () => guest,
+      requestEmailCode: async () => {},
+      signInWithEmailCode: async () => guest,
+    },
+    cloudMedia: {
+      backup: async () => {},
+      list: async () => ({ items: [] }),
+      download: async (kind) => `file:///test.${kind === "photo" ? "jpg" : "mp4"}`,
+      remove: async () => {},
+    },
     backendHealth: { ping: async () => fakePingResult },
     remoteConfig: { load: async () => ({}) },
     permissions: createFakePermissions(),

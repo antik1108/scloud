@@ -40,11 +40,11 @@ Lumio lets people:
 
 | Layer | Choice | Notes |
 |---|---|---|
-| App | **React Native + Expo (SDK 58), TypeScript strict** | Expo **development builds** (not Expo Go — native Firebase modules need them), `expo-router` file-based navigation, EAS Build/Submit/Update |
-| Firebase client | **React Native Firebase** (`@react-native-firebase/*`, modular API) | Native SDKs: Auth, Firestore, Storage, Functions, Remote Config, Analytics, Crashlytics, Messaging, App Check |
+| App | **React Native + Expo (SDK 58), TypeScript strict** | Expo Go for local development, `expo-router` file-based navigation, Expo Build for standalone distribution |
+| Firebase client | **Firebase JavaScript SDK** (modular API) | Cloud Functions diagnostics today. Confirm React Native support for each Firebase product before integrating it. |
 | State & data | **Zustand** (client/UI state), **TanStack Query** (server data, caching), Firestore listeners wrapped in hooks | |
-| Local persistence | **expo-sqlite** (+ Drizzle ORM) for edit/video projects; **react-native-mmkv** for settings & flags | |
-| Media access | `expo-media-library`, `expo-image-picker`, `react-native-vision-camera`, `expo-image` | |
+| Local persistence | **expo-sqlite/kv-store** for settings and flags; SQLite edit/video project storage is planned | |
+| Media access | `expo-image-picker`, `expo-image`, `expo-video` for current local previews | |
 | On-device imaging | **@shopify/react-native-skia** (GPU shaders, LUT filters, adjustments, compositing) + **ML Kit** face detection & selfie segmentation via an **Expo native module** (`modules/lumio-vision`) | Editing never needs the network |
 | Video | **Expo native module** `modules/lumio-video` wrapping AVFoundation (iOS) / Media3 Transformer (Android) | Built in Phase 7 |
 | UI primitives | `react-native-reanimated`, `react-native-gesture-handler`, `@gorhom/bottom-sheet`, `expo-haptics` | |
@@ -56,14 +56,16 @@ Lumio lets people:
 | Payments | **react-native-iap** (StoreKit 2 on iOS, Play Billing on Android) + **App Store Server API / Server Notifications V2** verified in Functions (Play Developer API + RTDN in v1.1) | Stores require IAP for digital goods |
 | AI generation | External image model provider behind a `GenerationProvider` interface (evaluate fal.ai / Replicate / self-hosted; identity-preserving image-to-image) | Chosen in Phase 6 spike |
 | Email (OTP) | Transactional email API (Resend / SendGrid / Postmark) from Functions | |
-| Config & experiments | **Remote Config**, **A/B Testing** | Prices shown, token costs, paywall variant, feature flags |
+| Config & experiments | **Bundled defaults and optional public HTTPS configuration** | Welcome copy and feature flags. Server pricing and experiments are later phases. |
 | Abuse protection | **App Check** (App Attest on iOS, Play Integrity on Android) enforced on Functions, Firestore, Storage | |
 | Observability | **Crashlytics**, **Analytics**, **Performance Monitoring**, Cloud Logging | |
 | Push | **FCM** via APNs | "Your portraits are ready" |
 | Testing | **Jest (jest-expo)** + **React Native Testing Library**; **Maestro** for E2E flows; Vitest for Functions | |
 | Local dev | **Firebase Emulator Suite** (Auth, Firestore, Storage, Functions) | Required for tests |
 
-Environments: two Firebase projects — `lumio-dev` and `lumio-prod` — selected by `APP_ENV` in `app.config.ts`, which picks the bundle ID and the `GoogleService-Info.plist` / `google-services.json` from `mobile/firebase-config/{dev,prod}/`. EAS build profiles `development`, `preview` (dev backend) and `production` (prod backend).
+Environments use public Firebase Web app configuration for `lumio-dev` or `lumio-prod`. `APP_ENV` selects branding and bundle ID; the optional emulator mode uses `demo-lumio`. See [setup](README.md).
+
+Use Expo Go for development. Use a standalone Android build to implement and validate custom native modules, device attestation, push delivery, and store billing. Keep native-only paths guarded so the Expo Go development workflow remains usable.
 
 ---
 
@@ -287,12 +289,11 @@ Idempotency: `genId` is client-generated UUID; `createGeneration` refuses duplic
 
 ```
 mobile/
-  app.config.ts         APP_ENV → bundle id, name, Firebase files, plugins
-  eas.json              development / preview / production profiles
-  firebase-config/      dev|prod GoogleService-Info.plist + google-services.json
+  app.config.ts         APP_ENV → bundle id, name, plugins
+  eas.json              optional preview / production profiles
   src/
     app/                expo-router routes (screens only — thin)
-      _layout.tsx       providers (QueryClient, toast, services), Firebase bootstrap
+      _layout.tsx       providers (QueryClient, toast, services)
       (onboarding)/     splash, welcome
       (auth)/           login, email, code
       (tabs)/           _layout.tsx (CapsuleTabBar), photos, magic-ai, videos, settings
@@ -312,7 +313,7 @@ mobile/
   __tests__/ + co-located *.test.ts(x)   Jest + RNTL
   e2e/                  Maestro flows run against the Firebase emulator
 ```
-Rules: route files are thin and delegate to `src/features`; screen logic lives in custom hooks (`useXxxScreen`) that are unit-tested; services are TypeScript interfaces provided through a `ServicesProvider` context with fakes for tests; no `@react-native-firebase` imports outside `src/services/firebase`.
+Rules: route files are thin and delegate to `src/features`; screen logic lives in custom hooks (`useXxxScreen`) that are unit-tested; services are TypeScript interfaces provided through a `ServicesProvider` context with fakes for tests; only `src/services/firebase` imports the Firebase SDK.
 
 ---
 
@@ -323,12 +324,12 @@ Rules: route files are thin and delegate to `src/features`; screen logic lives i
 
 ## 8. Build phases
 
-Each phase ends with a **demoable EAS build on TestFlight (internal)** and green CI (Android must still build). Do not start a phase until the previous phase's exit criteria are met.
+Each phase ends with a demo in Expo Go and green CI for iOS and Android. Standalone release phases also require an internal release build. Do not start a phase until the previous phase's exit criteria are met.
 
 ### Phase 0 — Foundations (≈1 week)
 **Goal:** empty-but-real app and backend that deploy from CI.
-- Expo app in `mobile/` (TypeScript strict, expo-router, iOS 17+ / Android 8+), React Native Firebase (app, auth, firestore, storage, functions, remote-config, analytics, crashlytics, messaging, app-check), `expo-dev-client`, ESLint + Prettier, Jest + RNTL.
-- `app.config.ts` driven by `APP_ENV` → bundle IDs (`com.lumio.app.dev`, `com.lumio.app`), Firebase config files, app name; `eas.json` profiles.
+- Expo app in `mobile/` (TypeScript strict, expo-router, iOS 17+ / Android 8+), Firebase JavaScript SDK for Functions, Expo SQLite, ESLint + Prettier, Jest + RNTL.
+- `app.config.ts` driven by `APP_ENV` → bundle IDs (`com.lumio.app.dev`, `com.lumio.app`), app name; public Firebase Web app options are supplied through environment variables.
 - `firebase/` workspace: `firebase.json`, `.firebaserc` (dev/prod aliases), empty-deny `firestore.rules` / `storage.rules`, `functions/` TypeScript scaffold with ESLint + Vitest, emulator config.
 - App connects to emulators when `EXPO_PUBLIC_USE_EMULATOR=1` (never in production builds); dev-tools screen with a **Ping backend** button calling the `ping` callable.
 - **Design system v1** (`src/design-system`): tokens (colours, type scale, radii, spacing) + PillButton, CapsuleTabBar, SegmentedPill, Card, Toast, Skeleton, plus a dev-only gallery screen.
@@ -337,11 +338,11 @@ Each phase ends with a **demoable EAS build on TestFlight (internal)** and green
 **Exit:** app launches on device against dev & emulator; CI green; a hello-world callable deploys to dev.
 
 ### Phase 1 — App shell, onboarding & permissions (≈1 week)
-- Splash (O1), Welcome (O2), ATT prompt (O3), first-run flag.
-- expo-router `(tabs)` layout with the custom floating CapsuleTabBar: Photos, Magic AI (NEW badge via Remote Config), Videos, Settings — each a placeholder.
-- Permission helpers for Photos (full/limited), Camera, Notifications with "denied → open Settings" states.
-- Remote Config defaults + fetch on launch.
-**Exit:** fresh install walks Splash → Welcome → ATT → tabs; works offline.
+- Splash (O1), Welcome (O2), first-run flag. Skip app-specific ATT in Expo Go.
+- expo-router `(tabs)` layout with the custom floating CapsuleTabBar: Photos, Magic AI (NEW badge via public app configuration), Videos, Settings.
+- System picker and local preview for Photos and Videos. Standalone permission diagnostics support Camera and Notifications.
+- Bundled configuration defaults with an optional cached HTTPS override.
+**Exit:** fresh install walks Splash → Welcome → tabs in Expo Go and works offline.
 
 ### Phase 2 — Authentication & user profile (≈1.5 weeks)
 - Anonymous sign-in on first launch (everyone has a `uid` from day one).
@@ -369,6 +370,27 @@ Each phase ends with a **demoable EAS build on TestFlight (internal)** and green
 - Save to Photos; Edited list (H6) re-opens projects.
 - Free save limit stub (local) — becomes server-backed in Phase 5.
 **Exit:** edit-and-save a 12 MP portrait in < 2 s render on iPhone 12; unit tests for op-stack logic and golden-image tests for shaders on device.
+
+#### Android rollout for free AI editing
+
+1. **Offline portrait blur.** Add a local Android Expo module wrapping the bundled ML Kit Selfie
+   Segmenter. Use a foreground mask to keep the subject sharp. Replay blur in the existing
+   non-destructive operation stack. The signed Android build exposes the control and Expo Go
+   continues to support the basic editor. Test portrait, landscape, low-light, and no-person
+   photos with networking off. Check undo, original comparison, share output, and graceful
+   failure. Start with a 2,048 px cap on photos that use blur.
+2. **More photo tools.** Add mask previews and brush-based edge cleanup, then background
+   removal and replacement. Evaluate face landmarks for adjustable face brightening and subtle
+   smoothing. Move shared adjustments to Skia and persist the operation list in SQLite as part
+   of the broader editor. Verify saved projects re-render consistently and measure quality,
+   latency, and memory on a representative Android phone.
+3. **Video.** Evaluate ML Kit stream-mode segmentation on short clips at reduced resolution.
+   Pass the masks into the Media3 rendering pipeline for preview and export. Compare mask
+   stability, export duration, audio sync, and thermal behavior on a signed build before
+   increasing supported clip lengths.
+
+Apply these effects on-device without a cloud inference request or a token debit. Keep
+generative portraits and prompt-based editing in the separate Magic AI workflow.
 
 ### Phase 5 — Monetization: subscriptions & tokens (≈2 weeks)
 - App Store Connect: subscription group (weekly, monthly, yearly + 7-day trial intro offer), consumables (tokens_150/400/900). StoreKit configuration file (via config plugin) + sandbox testers for local testing.

@@ -1,6 +1,6 @@
 /**
  * Remote Config keys, defaults and the typed AppConfig the UI reads.
- * Keep in sync with firebase/remoteconfig.template.json.
+ * The optional HTTPS app config document uses these keys.
  */
 export const REMOTE_CONFIG_DEFAULTS = {
   magic_ai_new_badge: true,

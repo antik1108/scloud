@@ -10,4 +10,5 @@ export interface KeyValueStore {
 export const StorageKeys = {
   hasOnboarded: "onboarding.completed",
   trackingStatus: "onboarding.trackingStatus",
+  remoteConfig: "config.remote",
 } as const;

@@ -71,9 +71,9 @@ function Stars({ rating }: { rating: number }) {
 
 function FeatureList() {
   const items = [
-    { icon: "color-wand-outline", text: t("welcome.featureRetouch") },
-    { icon: "sparkles-outline", text: t("welcome.featureMagic") },
+    { icon: "image-outline", text: t("welcome.featurePhoto") },
     { icon: "film-outline", text: t("welcome.featureVideo") },
+    { icon: "lock-closed-outline", text: t("welcome.featurePrivacy") },
   ] as const;
   return (
     <View style={styles.features} testID="feature-list">

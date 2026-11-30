@@ -1,11 +1,5 @@
-import { Screen } from "@/design-system";
-import { PhotosAccessCard } from "@/features/photos/PhotosAccessCard";
-import { t } from "@/i18n";
+import { MediaScreen } from "@/features/media/MediaScreen";
 
 export default function PhotosTab() {
-  return (
-    <Screen title={t("tabs.photos")} tabBarSpacing>
-      <PhotosAccessCard />
-    </Screen>
-  );
+  return <MediaScreen kind="photo" />;
 }
